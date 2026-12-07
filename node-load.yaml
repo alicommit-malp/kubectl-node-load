@@ -5,18 +5,20 @@ metadata:
 spec:
   version: v0.1.1
   homepage: https://github.com/alicommit-malp/kubectl-node-load
-  shortDescription: Show which nodes are under pressure as bars
+  shortDescription: Show how balanced the nodes are, as bars
   description: |
-    Draws one row per node: a bar that compares how many pods each node
-    runs, a CPU bar and a memory bar of real usage against what the node can
-    hold. The node with the most pods comes first, so uneven spread is easy
-    to see. A warning appears only when something is wrong: high usage,
-    requests that fill the node, the pod limit, kubelet pressure conditions
-    or NotReady.
+    Shows how evenly the pods are spread over the nodes for the hardware
+    each node has, and which nodes are under pressure.
 
-    Real usage is read from metrics-server when the cluster has one, and
-    from the kubelets through the API server otherwise. Nothing is installed
-    on the cluster.
+    One row per node: a balance bar that compares the pods the node runs
+    with its fair share by cores and memory, and CPU, memory and disk bars
+    of real usage against what the node can hold. A warning appears only
+    when something is wrong: high usage, requests that fill the node, the
+    pod limit, kubelet pressure conditions or NotReady.
+
+    CPU and memory usage are read from metrics-server when the cluster has
+    one, and from the kubelets through the API server otherwise. Disk usage
+    is read from the kubelets. Nothing is installed on the cluster.
   platforms:
   - selector:
       matchLabels:

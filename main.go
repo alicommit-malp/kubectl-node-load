@@ -32,8 +32,13 @@ type options struct {
 	threshold int
 	ascii     bool
 	selector  string
-	bar       string
-	sortBy    string
+	// includeControlPlane and includeDaemonSets widen the default picture;
+	// all sets both.
+	includeControlPlane bool
+	includeDaemonSets   bool
+	all                 bool
+	bar                 string
+	sortBy              string
 }
 
 func main() {
@@ -41,16 +46,38 @@ func main() {
 	cmd := &cobra.Command{
 		Use:   "kubectl node-load",
 		Short: "Show at a glance which nodes are under pressure",
-		Long: `Draws one row per node: how many pods it runs, a CPU bar and a memory bar.
-The node with the most pods comes first, so uneven spread is easy to see.
-The CPU and memory bars are real usage against what the node can hold. A node
-only gets a warning when something is wrong.
+		Long: `Shows how evenly the pods are spread over the nodes for the hardware each
+node has, and which nodes are under pressure.
 
-Real usage comes from metrics-server when the cluster has one, otherwise from
-the kubelets through the API server. Nothing is installed on the cluster.`,
+BALANCE compares the pods a node runs with its fair share:
+
+  hardware share = average of (node cores / all cores) and
+                   (node memory / all memory)
+  fair pods      = hardware share x all running pods
+
+The bar reaches the "fair share" line when the node runs exactly its fair
+number of pods. A bar that crosses the line is a node with too many pods for
+its size, and the number says how many. Every pod counts the same, and every
+node shown is expected to take its share.
+
+Dedicated control-plane nodes and DaemonSet pods are left out unless you ask
+for them. A control-plane node is dedicated when its control-plane taint
+keeps normal pods off it; one without that taint also works as a worker and
+is shown. A DaemonSet puts the same pod on every node whatever its size. The
+output says how many were left out. Bring them in with --include-control-plane, --include-daemonsets
+or --all. DaemonSet pods always count towards a node's requests and its pod
+limit.
+
+The CPU, memory and disk bars are real usage against what the node can hold.
+A node only gets a warning when something is wrong.
+
+CPU and memory usage come from metrics-server when the cluster has one,
+otherwise from the kubelets through the API server. Disk usage always comes
+from the kubelets. Nothing is installed on the cluster.`,
 		Example: `  kubectl node-load
   kubectl node-load --watch
-  kubectl node-load --sort cpu
+  kubectl node-load --all
+  kubectl node-load --sort pods
   kubectl node-load -l node-role.kubernetes.io/worker
   kubectl node-load --threshold 70 --context staging`,
 		Version:       version,
@@ -71,7 +98,10 @@ the kubelets through the API server. Nothing is installed on the cluster.`,
 	flags.BoolVar(&o.ascii, "ascii", false, "Draw with plain ASCII characters")
 	flags.StringVar(&o.bar, "bar", "thin", "Thickness of the bars: "+strings.Join(barKinds, ", "))
 	flags.StringVarP(&o.selector, "selector", "l", "", "Only show nodes matching this label selector, e.g. -l pool=batch")
-	flags.StringVar(&o.sortBy, "sort", "pods", "Order of the rows, highest first: "+strings.Join(sortKeys, ", "))
+	flags.BoolVar(&o.includeControlPlane, "include-control-plane", false, "Also show dedicated control-plane nodes")
+	flags.BoolVar(&o.includeDaemonSets, "include-daemonsets", false, "Also count DaemonSet pods as pods of a node")
+	flags.BoolVar(&o.all, "all", false, "Show everything: same as --include-control-plane --include-daemonsets")
+	flags.StringVar(&o.sortBy, "sort", "balance", "Order of the rows, highest first: "+strings.Join(sortKeys, ", "))
 	flags.BoolP("help", "h", false, "Show help for kubectl node-load")
 	flags.Bool("version", false, "Show the version of kubectl node-load")
 	// Pods of all namespaces are always counted, so there is no namespace flag.
@@ -117,10 +147,15 @@ func (o options) run(ctx context.Context) error {
 	escapes := term.IsTerminal(fd) && os.Getenv("TERM") != "dumb" && enableEscapes(fd)
 
 	draw := func() error {
-		snap, err := collect(ctx, clientset, get, o.selector)
+		snap, err := collect(ctx, clientset, get, scope{
+			selector:            o.selector,
+			includeControlPlane: o.includeControlPlane || o.all,
+			includeDaemonSets:   o.includeDaemonSets || o.all,
+		})
 		if err != nil {
 			return err
 		}
+		setFairPods(snap.Nodes)
 		if err := sortNodes(snap.Nodes, o.sortBy); err != nil {
 			return err
 		}
@@ -128,7 +163,14 @@ func (o options) run(ctx context.Context) error {
 		if o.watch && escapes {
 			out.WriteString(clearScreenSeq)
 		}
-		render(&out, snap, o.style(fd, escapes))
+		s := o.style(fd, escapes)
+		if o.watch && escapes {
+			if _, height, err := term.GetSize(fd); err == nil {
+				s.maxLines = height - 1
+			}
+			s.stamp = fmt.Sprintf("%s, every %s", time.Now().Format("15:04:05"), o.interval)
+		}
+		render(&out, snap, s)
 		if o.watch && !escapes {
 			out.WriteString("\n")
 		}
