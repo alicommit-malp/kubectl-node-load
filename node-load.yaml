@@ -3,7 +3,7 @@ kind: Plugin
 metadata:
   name: node-load
 spec:
-  version: v0.1.1
+  version: v0.1.3
   homepage: https://github.com/alicommit-malp/kubectl-node-load
   shortDescription: Show how balanced the nodes are, as bars
   description: |
@@ -24,41 +24,41 @@ spec:
       matchLabels:
         os: linux
         arch: amd64
-    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.1/kubectl-node-load_v0.1.1_linux_amd64.tar.gz
-    sha256: e674de8aa167675aa2e50ed3b5b67c598b7852400cd716acc3359f6a0d9f90c5
+    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.3/kubectl-node-load_v0.1.3_linux_amd64.tar.gz
+    sha256: f5fdb508ca6095916f4936405477ef90eec626ff0bdc3d3b3f34de3745ceaad0
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: linux
         arch: arm64
-    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.1/kubectl-node-load_v0.1.1_linux_arm64.tar.gz
-    sha256: b72aeddb850e4e0162133005139db46b37dd5ce25cd94293b4a52efc7bf8ea7c
+    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.3/kubectl-node-load_v0.1.3_linux_arm64.tar.gz
+    sha256: 04d5005828340189b266ed456c10549d7a0734f825108eea19f4540229d1ed1b
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: darwin
         arch: amd64
-    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.1/kubectl-node-load_v0.1.1_darwin_amd64.tar.gz
-    sha256: 4461b6ead3d6b60c0cb7b939b0ef972c0b3d65a462d5aba7fbd75ce0d9384ea2
+    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.3/kubectl-node-load_v0.1.3_darwin_amd64.tar.gz
+    sha256: cecb49c07bd36f674f621a4874556d24009c9027cbbefb319acc1020a8a1a130
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: darwin
         arch: arm64
-    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.1/kubectl-node-load_v0.1.1_darwin_arm64.tar.gz
-    sha256: c46f6d3ee3ebee8496c0f0f29cfa104eeba2a77efdc4d328319956dde0e7042e
+    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.3/kubectl-node-load_v0.1.3_darwin_arm64.tar.gz
+    sha256: 35fda19a5a6da77fb0a571dab7d055c18b106b1bf2ef6b296b66f3920a179248
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: windows
         arch: amd64
-    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.1/kubectl-node-load_v0.1.1_windows_amd64.tar.gz
-    sha256: 2227450b9d61a427f19e61eecce61023c414e30c4801f4e97720d092a99e38bd
+    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.3/kubectl-node-load_v0.1.3_windows_amd64.tar.gz
+    sha256: 1c507a82a0b32108ee1596d98a6e26e8d3964430100a112004a8240fea40fa05
     bin: kubectl-node_load.exe
   - selector:
       matchLabels:
         os: windows
         arch: arm64
-    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.1/kubectl-node-load_v0.1.1_windows_arm64.tar.gz
-    sha256: 3f2599312e23ed33d9a56bd7882a39ad1a3f652d1980f2978e71a5cdd9aca81f
+    uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.3/kubectl-node-load_v0.1.3_windows_arm64.tar.gz
+    sha256: 2e4c7b16f5d583172dbae5dcab4d3332d715d26246196c50b498096cc6417bf9
     bin: kubectl-node_load.exe
