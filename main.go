@@ -20,8 +20,6 @@ import (
 var version = "dev"
 
 const (
-	wideBar        = 20
-	narrowBar      = 10
 	clearScreenSeq = "\x1b[H\x1b[2J"
 )
 
@@ -39,8 +37,9 @@ func main() {
 		Use:   "kubectl node-load",
 		Short: "Show at a glance which nodes are under pressure",
 		Long: `Draws one row per node: how many pods it runs, a CPU bar and a memory bar.
-The bar is real usage against what the node can hold, the "|" marks what the
-pods have requested. A node only gets a warning when something is wrong.
+The node with the most pods comes first, so uneven spread is easy to see.
+The CPU and memory bars are real usage against what the node can hold. A node
+only gets a warning when something is wrong.
 
 Real usage comes from metrics-server when the cluster has one, otherwise from
 the kubelets through the API server. Nothing is installed on the cluster.`,
@@ -102,7 +101,7 @@ func (o options) run(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		sortWorstFirst(snap.Nodes, o.threshold)
+		sortByPods(snap.Nodes)
 		var out bytes.Buffer
 		if o.watch && escapes {
 			out.WriteString(clearScreenSeq)
@@ -142,7 +141,7 @@ func (o options) run(ctx context.Context) error {
 }
 
 func (o options) style(fd int, escapes bool) style {
-	s := style{ascii: o.ascii, barWidth: wideBar, threshold: o.threshold}
+	s := style{ascii: o.ascii, threshold: o.threshold}
 	if !term.IsTerminal(fd) {
 		return s
 	}

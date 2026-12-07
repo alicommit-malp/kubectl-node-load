@@ -8,7 +8,8 @@ import (
 )
 
 const (
-	podBarWidth = 8
+	podBarWide, podBarNarrow = 20, 10
+	resBarWide, resBarNarrow = 14, 8
 
 	ansiReset  = "\x1b[0m"
 	ansiDim    = "\x1b[2m"
@@ -21,18 +22,18 @@ const (
 type style struct {
 	color bool
 	ascii bool
-	// barWidth is the width of a CPU or memory bar. With termWidth set, render
-	// falls back to narrowBar when the rows would not fit.
-	barWidth  int
+	// termWidth is the terminal width, or 0 when the output is not a terminal.
+	// Bars get shorter when the rows would not fit into it.
 	termWidth int
 	threshold int
 }
 
-func (s style) glyphs() (full, empty, warn, sep string) {
+// glyphs are thin lines, which keep a gap between rows in every terminal.
+func (s style) glyphs() (full, track, warn, sep string) {
 	if s.ascii {
-		return "#", "-", "!", "-"
+		return "=", "-", "!", "-"
 	}
-	return "█", "░", "⚠", "·"
+	return "━", "─", "⚠", "·"
 }
 
 func (s style) paint(code, text string) string {
@@ -61,43 +62,20 @@ func filledCells(loadPct, width int) int {
 	return min(max(cells, 0), width)
 }
 
-// bar draws a load bar. With tick set, a "|" marks where tickPct sits.
-func (s style) bar(loadPct, tickPct int, tick bool, width int) string {
-	full, empty, _, _ := s.glyphs()
-	filled := filledCells(loadPct, width)
-	tickAt := -1
-	if tick {
-		tickAt = min(max(tickPct*width/100, 0), width-1)
-		// Keep the tick from hiding the only filled cell.
-		if tickAt == 0 && filled == 1 && width > 1 {
-			tickAt = 1
-		}
-	}
-	level := s.levelColor(loadPct)
-
-	var b strings.Builder
-	for i := 0; i < width; i++ {
-		switch {
-		case i == tickAt:
-			b.WriteString(s.paint(ansiBold, "|"))
-		case i < filled:
-			b.WriteString(s.paint(level, full))
-		default:
-			b.WriteString(s.paint(ansiDim, empty))
-		}
-	}
-	return b.String()
-}
-
-// resourceCell draws one bar with its percent. When the cluster has usage
-// readings but this node has none, the bar stays empty with only the requests
-// tick, so requests are never shown as if they were usage.
-func (s style) resourceCell(r Resource, usageKnown bool) string {
+// resourceCell draws a bar on a track with its percent. When the cluster has
+// usage readings but this node has none, the bar stays empty and the percent
+// reads n/a, so requests are never shown as if they were usage.
+func (s style) resourceCell(r Resource, usageKnown bool, width int) string {
+	full, track, _, _ := s.glyphs()
 	if usageKnown && !r.HasUsage {
-		return fmt.Sprintf("%s %s", s.bar(0, r.RequestedPct(), true, s.barWidth), s.paint(ansiDim, " n/a"))
+		return s.paint(ansiDim, strings.Repeat(track, width)+"  n/a")
 	}
 	load := r.LoadPct()
-	return fmt.Sprintf("%s %s", s.bar(load, r.RequestedPct(), r.HasUsage, s.barWidth), s.paint(s.levelColor(load), fmt.Sprintf("%3d%%", load)))
+	filled := filledCells(load, width)
+	level := s.levelColor(load)
+	return s.paint(level, strings.Repeat(full, filled)) +
+		s.paint(ansiDim, strings.Repeat(track, width-filled)) +
+		s.paint(level, fmt.Sprintf(" %3d%%", load))
 }
 
 func pad(text string, width int) string {
@@ -130,35 +108,42 @@ func render(w io.Writer, snap Snapshot, s style) {
 		maxPods = max(maxPods, n.Running)
 	}
 	countWidth := len(fmt.Sprint(maxPods))
-	podsWidth := countWidth + len("  100% ") + podBarWidth
-	if fixed := nameWidth + podsWidth + 2*len(" 100%") + 6; s.termWidth > 0 && fixed+2*s.barWidth > s.termWidth {
-		s.barWidth = narrowBar
+
+	podBar, resBar := podBarWide, resBarWide
+	rowWidth := func() int {
+		return nameWidth + 2 + podBar + 2 + countWidth + 2 + len("100%") + 2*(3+resBar+len(" 100%"))
 	}
-	resWidth := s.barWidth + len(" 100%")
+	if s.termWidth > 0 && rowWidth() > s.termWidth {
+		podBar, resBar = podBarNarrow, resBarNarrow
+	}
+	podsWidth := podBar + 2 + countWidth + 2 + len("100%")
+	resWidth := resBar + len(" 100%")
 	usageKnown := snap.UsageSource != ""
 
 	cpuTitle, memTitle := "CPU", "MEMORY"
-	if snap.UsageSource == "" {
+	if !usageKnown {
 		cpuTitle, memTitle = "CPU REQUESTS", "MEMORY REQUESTS"
 	}
-	header := fmt.Sprintf("%s  %s  %s  %s", pad("NODE", nameWidth), pad("PODS", podsWidth), pad(cpuTitle, resWidth), memTitle)
+	header := fmt.Sprintf("%s  %s   %s   %s", pad("NODE", nameWidth), pad("PODS", podsWidth), pad(cpuTitle, resWidth), memTitle)
 	fmt.Fprintln(w, s.paint(ansiBold, header))
 
 	troubled := 0
 	for _, n := range snap.Nodes {
-		share := pct(int64(n.Running), int64(totalPods))
-		// The pod bar is relative to the fullest node, so uneven spread shows.
-		podBar := strings.Repeat(full, filledCells(pct(int64(n.Running), int64(maxPods)), podBarWidth))
-		pods := fmt.Sprintf("%*d  %3d%% %s", countWidth, n.Running, share, pad(podBar, podBarWidth))
-
-		line := fmt.Sprintf("%s  %s  %s  %s", pad(n.Name, nameWidth), pods, s.resourceCell(n.CPU, usageKnown), s.resourceCell(n.Memory, usageKnown))
+		// The pod bar is relative to the fullest node and has no track: it
+		// compares the nodes with each other, not a node with its capacity.
+		cells := filledCells(pct(int64(n.Running), int64(maxPods)), podBar)
+		line := fmt.Sprintf("%s  %s%s  %*d  %3d%%   %s   %s",
+			pad(n.Name, nameWidth),
+			s.paint(ansiBold, strings.Repeat(full, cells)), strings.Repeat(" ", podBar-cells),
+			countWidth, n.Running, pct(int64(n.Running), int64(totalPods)),
+			s.resourceCell(n.CPU, usageKnown, resBar), s.resourceCell(n.Memory, usageKnown, resBar))
 
 		if problems := n.Problems(s.threshold); len(problems) > 0 {
 			troubled++
-			line += "  " + s.paint(ansiRed, warn+" "+strings.Join(problems, ", "))
+			line += "   " + s.paint(ansiRed, warn+" "+strings.Join(problems, ", "))
 		}
 		if n.Cordoned {
-			line += "  " + s.paint(ansiDim, "cordoned")
+			line += "   " + s.paint(ansiDim, "cordoned")
 		}
 		fmt.Fprintln(w, line)
 	}
@@ -171,11 +156,9 @@ func render(w io.Writer, snap Snapshot, s style) {
 	}
 	fmt.Fprintf(w, "\n%s on %s %s %s\n", plural(totalPods, "pod"), plural(len(snap.Nodes), "node"), sep, s.paint(verdictColor, verdict))
 
-	legend := fmt.Sprintf("%s requested", full)
-	if snap.UsageSource != "" {
-		legend = fmt.Sprintf("%s used  | requested  (usage from %s)", full, snap.UsageSource)
+	if snap.UsageSource == "kubelet" {
+		fmt.Fprintln(w, s.paint(ansiDim, "usage read from the kubelets"))
 	}
-	fmt.Fprintln(w, s.paint(ansiDim, legend))
 	if snap.UsageNote != "" {
 		fmt.Fprintln(w, s.paint(ansiYellow, snap.UsageNote))
 	}

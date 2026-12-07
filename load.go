@@ -77,10 +77,6 @@ func (n Node) Problems(threshold int) []string {
 	return p
 }
 
-func (n Node) loadScore() int {
-	return max(n.CPU.LoadPct(), n.Memory.LoadPct())
-}
-
 // Snapshot is one reading of the cluster.
 type Snapshot struct {
 	Nodes []Node
@@ -91,20 +87,13 @@ type Snapshot struct {
 	UsageNote string
 }
 
-// sortWorstFirst orders nodes so the ones in trouble are on top.
-func sortWorstFirst(nodes []Node, threshold int) {
+// sortByPods puts the node with the most running pods first, so uneven
+// spread reads as a staircase.
+func sortByPods(nodes []Node) {
 	sort.SliceStable(nodes, func(i, j int) bool {
-		a, b := nodes[i], nodes[j]
-		if a.Ready != b.Ready {
-			return !a.Ready
+		if nodes[i].Running != nodes[j].Running {
+			return nodes[i].Running > nodes[j].Running
 		}
-		ap, bp := len(a.Problems(threshold)) > 0, len(b.Problems(threshold)) > 0
-		if ap != bp {
-			return ap
-		}
-		if a.loadScore() != b.loadScore() {
-			return a.loadScore() > b.loadScore()
-		}
-		return a.Name < b.Name
+		return nodes[i].Name < nodes[j].Name
 	})
 }

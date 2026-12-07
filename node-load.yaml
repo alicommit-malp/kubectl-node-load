@@ -7,11 +7,12 @@ spec:
   homepage: https://github.com/alicommit-malp/kubectl-node-load
   shortDescription: Show which nodes are under pressure as bars
   description: |
-    Draws one row per node: the pods it runs, a CPU bar and a memory bar.
-    The bar is real usage against what the node can hold, a tick marks what
-    the pods have requested. The node in the worst state comes first, and a
-    warning appears only when something is wrong: high usage, requests that
-    fill the node, the pod limit, kubelet pressure conditions or NotReady.
+    Draws one row per node: a bar that compares how many pods each node
+    runs, a CPU bar and a memory bar of real usage against what the node can
+    hold. The node with the most pods comes first, so uneven spread is easy
+    to see. A warning appears only when something is wrong: high usage,
+    requests that fill the node, the pod limit, kubelet pressure conditions
+    or NotReady.
 
     Real usage is read from metrics-server when the cluster has one, and
     from the kubelets through the API server otherwise. Nothing is installed
@@ -22,40 +23,40 @@ spec:
         os: linux
         arch: amd64
     uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.0/kubectl-node-load_v0.1.0_linux_amd64.tar.gz
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: b909f7ea7f7eb278e00704428d6e3716a9b63727debea9ec8f2319b946fa4418
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: linux
         arch: arm64
     uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.0/kubectl-node-load_v0.1.0_linux_arm64.tar.gz
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: 6ac67e925404df9b5ec13ee1c08623314cab3e9b08d32dd4b40d7e11d0945caa
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: darwin
         arch: amd64
     uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.0/kubectl-node-load_v0.1.0_darwin_amd64.tar.gz
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: 1966638958cd90fa92e0e0aa4e3f3868c0e0692bbc9d033f95662a1eb06dd8a6
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: darwin
         arch: arm64
     uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.0/kubectl-node-load_v0.1.0_darwin_arm64.tar.gz
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: 7204e3d072c6a7b0babf1593c5bd3f3008c974aa404786e95af294b377f81a89
     bin: kubectl-node_load
   - selector:
       matchLabels:
         os: windows
         arch: amd64
     uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.0/kubectl-node-load_v0.1.0_windows_amd64.tar.gz
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: 0b25157803c98e651bc2f5007b8cb23370827921f93355df5f645237f38f7b06
     bin: kubectl-node_load.exe
   - selector:
       matchLabels:
         os: windows
         arch: arm64
     uri: https://github.com/alicommit-malp/kubectl-node-load/releases/download/v0.1.0/kubectl-node-load_v0.1.0_windows_arm64.tar.gz
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: f0595b99a1df829b4a8ceaa55d7b4682e404edbc4f0ed9717c89399917844e7a
     bin: kubectl-node_load.exe

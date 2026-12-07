@@ -3,24 +3,22 @@
 See at a glance which nodes of a Kubernetes cluster are under pressure.
 
 ```
-NODE    PODS               CPU                        MEMORY
-node-1  38   61% ████████  ████████████████|███  91%  ███████████░░░|░░░░░  58%  ⚠ cpu high, MemoryPressure
-node-2  15   24% ███       ██████░░░░|░░░░░░░░░  31%  ████████░░░░░|░░░░░░  44%
-node-3   9   15% ██        ████░░░░░░|░░░░░░░░░  22%  ███████░░|░░░░░░░░░░  35%
+NODE    PODS                             CPU                   MEMORY
+node-1  ━━━━━━━━━━━━━━━━━━━━  38   61%   ━━━━━━━━━━━━━─  91%   ━━━━━━━━──────  58%   ⚠ cpu high, MemoryPressure
+node-2  ━━━━━━━━              15   24%   ━━━━──────────  31%   ━━━━━━────────  44%
+node-3  ━━━━━                  9   15%   ━━━───────────  22%   ━━━━━─────────  35%
 
 62 pods on 3 nodes · 1 node under pressure
-█ used  | requested  (usage from metrics-server)
 ```
 
-One row per node, the node in the worst state first:
+One row per node, the node with the most pods first:
 
-- **PODS**: running pods on the node, its share of all running pods in the
-  cluster, and a small bar relative to the fullest node.
-- **CPU / MEMORY**: the bar is real usage against what the node can hold. The
-  `|` marks how much the pods on the node have requested.
+- **PODS**: a bar that compares the nodes with each other (the fullest node
+  gets the full bar), the number of running pods, and the node's share of all
+  running pods in the cluster. Uneven spread shows as a staircase.
+- **CPU / MEMORY**: real usage against what the node can hold.
 - A warning appears only when something is wrong.
 - `n/a` instead of a percent means there is no usage reading for that node.
-  Its bar stays empty and only the requests mark is drawn.
 
 ## Install
 

@@ -43,22 +43,14 @@ func TestLoadPctFallsBackToRequests(t *testing.T) {
 	}
 }
 
-func TestSortWorstFirst(t *testing.T) {
-	res := func(usedPct int64) Resource {
-		return Resource{Allocatable: 100, Used: usedPct, HasUsage: true}
-	}
-	nodes := []Node{
-		{Name: "calm", Ready: true, PodCapacity: 110, CPU: res(10), Memory: res(10)},
-		{Name: "busy", Ready: true, PodCapacity: 110, CPU: res(60), Memory: res(10)},
-		{Name: "down", Ready: false, PodCapacity: 110, CPU: res(0), Memory: res(0)},
-		{Name: "hot", Ready: true, PodCapacity: 110, CPU: res(10), Memory: res(95)},
-	}
-	sortWorstFirst(nodes, 80)
+func TestSortByPods(t *testing.T) {
+	nodes := []Node{{Name: "b", Running: 5}, {Name: "c", Running: 40}, {Name: "a", Running: 5}, {Name: "d", Running: 0}}
+	sortByPods(nodes)
 	var got []string
 	for _, n := range nodes {
 		got = append(got, n.Name)
 	}
-	if want := []string{"down", "hot", "busy", "calm"}; !reflect.DeepEqual(got, want) {
+	if want := []string{"c", "a", "b", "d"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
