@@ -126,3 +126,20 @@ func TestColorOnlyWhenEnabled(t *testing.T) {
 		t.Fatalf("load over the threshold is not red: %q", got)
 	}
 }
+
+func TestBarThickness(t *testing.T) {
+	half := Resource{Allocatable: 100, Used: 50, HasUsage: true}
+	for bar, want := range map[string]string{
+		"":       "━━──  50%",
+		"thin":   "━━──  50%",
+		"medium": "▄▄▁▁  50%",
+		"thick":  "██░░  50%",
+	} {
+		if got := (style{bar: bar, threshold: 80}).resourceCell(half, true, 4); got != want {
+			t.Errorf("bar %q: got %q, want %q", bar, got, want)
+		}
+	}
+	if got := (style{bar: "thick", ascii: true, threshold: 80}).resourceCell(half, true, 4); got != "==--  50%" {
+		t.Errorf("--ascii must win over --bar: got %q", got)
+	}
+}

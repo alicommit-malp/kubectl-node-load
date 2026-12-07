@@ -30,8 +30,10 @@ type usage struct {
 	memBytes int64
 }
 
-func collect(ctx context.Context, cs kubernetes.Interface, get rawGetter) (Snapshot, error) {
-	nodeList, err := cs.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+// collect reads the nodes matching the label selector (all nodes when it is
+// empty), their pods and their usage.
+func collect(ctx context.Context, cs kubernetes.Interface, get rawGetter, selector string) (Snapshot, error) {
+	nodeList, err := cs.CoreV1().Nodes().List(ctx, metav1.ListOptions{LabelSelector: selector})
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("list nodes: %w", err)
 	}

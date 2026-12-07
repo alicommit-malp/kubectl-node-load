@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"slices"
+	"strings"
 	"syscall"
 	"time"
 
@@ -29,6 +31,9 @@ type options struct {
 	interval  time.Duration
 	threshold int
 	ascii     bool
+	selector  string
+	bar       string
+	sortBy    string
 }
 
 func main() {
@@ -45,6 +50,8 @@ Real usage comes from metrics-server when the cluster has one, otherwise from
 the kubelets through the API server. Nothing is installed on the cluster.`,
 		Example: `  kubectl node-load
   kubectl node-load --watch
+  kubectl node-load --sort cpu
+  kubectl node-load -l node-role.kubernetes.io/worker
   kubectl node-load --threshold 70 --context staging`,
 		Version:       version,
 		Args:          cobra.NoArgs,
@@ -62,6 +69,13 @@ the kubelets through the API server. Nothing is installed on the cluster.`,
 	flags.DurationVar(&o.interval, "interval", 5*time.Second, "Time between redraws with --watch")
 	flags.IntVar(&o.threshold, "threshold", 80, "Usage percent from which a node counts as under pressure")
 	flags.BoolVar(&o.ascii, "ascii", false, "Draw with plain ASCII characters")
+	flags.StringVar(&o.bar, "bar", "thin", "Thickness of the bars: "+strings.Join(barKinds, ", "))
+	flags.StringVarP(&o.selector, "selector", "l", "", "Only show nodes matching this label selector, e.g. -l pool=batch")
+	flags.StringVar(&o.sortBy, "sort", "pods", "Order of the rows, highest first: "+strings.Join(sortKeys, ", "))
+	flags.BoolP("help", "h", false, "Show help for kubectl node-load")
+	flags.Bool("version", false, "Show the version of kubectl node-load")
+	// Pods of all namespaces are always counted, so there is no namespace flag.
+	o.config.Namespace = nil
 	o.config.AddFlags(flags)
 
 	if err := cmd.ExecuteContext(context.Background()); err != nil {
@@ -73,6 +87,12 @@ the kubelets through the API server. Nothing is installed on the cluster.`,
 func (o options) run(ctx context.Context) error {
 	if o.threshold < 1 || o.threshold > 100 {
 		return fmt.Errorf("--threshold must be between 1 and 100, got %d", o.threshold)
+	}
+	if !slices.Contains(barKinds, o.bar) {
+		return fmt.Errorf("--bar must be one of %s, got %q", strings.Join(barKinds, ", "), o.bar)
+	}
+	if !slices.Contains(sortKeys, o.sortBy) {
+		return fmt.Errorf("--sort must be one of %s, got %q", strings.Join(sortKeys, ", "), o.sortBy)
 	}
 	if o.watch && o.interval < time.Second {
 		return fmt.Errorf("--interval must be at least 1s, got %s", o.interval)
@@ -97,11 +117,13 @@ func (o options) run(ctx context.Context) error {
 	escapes := term.IsTerminal(fd) && os.Getenv("TERM") != "dumb" && enableEscapes(fd)
 
 	draw := func() error {
-		snap, err := collect(ctx, clientset, get)
+		snap, err := collect(ctx, clientset, get, o.selector)
 		if err != nil {
 			return err
 		}
-		sortByPods(snap.Nodes)
+		if err := sortNodes(snap.Nodes, o.sortBy); err != nil {
+			return err
+		}
 		var out bytes.Buffer
 		if o.watch && escapes {
 			out.WriteString(clearScreenSeq)
@@ -141,7 +163,7 @@ func (o options) run(ctx context.Context) error {
 }
 
 func (o options) style(fd int, escapes bool) style {
-	s := style{ascii: o.ascii, threshold: o.threshold}
+	s := style{ascii: o.ascii, bar: o.bar, threshold: o.threshold}
 	if !term.IsTerminal(fd) {
 		return s
 	}

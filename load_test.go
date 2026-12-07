@@ -43,14 +43,35 @@ func TestLoadPctFallsBackToRequests(t *testing.T) {
 	}
 }
 
-func TestSortByPods(t *testing.T) {
-	nodes := []Node{{Name: "b", Running: 5}, {Name: "c", Running: 40}, {Name: "a", Running: 5}, {Name: "d", Running: 0}}
-	sortByPods(nodes)
-	var got []string
-	for _, n := range nodes {
-		got = append(got, n.Name)
+func TestSortNodes(t *testing.T) {
+	res := func(used int64) Resource { return Resource{Allocatable: 100, Used: used, HasUsage: true} }
+	nodes := func() []Node {
+		return []Node{
+			{Name: "b", Running: 5, CPU: res(70), Memory: res(10)},
+			{Name: "c", Running: 40, CPU: res(20), Memory: res(10)},
+			{Name: "a", Running: 5, CPU: res(20), Memory: res(90)},
+			{Name: "d", Running: 0, CPU: res(5), Memory: res(50)},
+		}
 	}
-	if want := []string{"c", "a", "b", "d"}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %v, want %v", got, want)
+	for key, want := range map[string][]string{
+		"pods":   {"c", "a", "b", "d"},
+		"cpu":    {"b", "a", "c", "d"},
+		"memory": {"a", "d", "b", "c"},
+		"name":   {"a", "b", "c", "d"},
+	} {
+		list := nodes()
+		if err := sortNodes(list, key); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, n := range list {
+			got = append(got, n.Name)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("sort %s: got %v, want %v", key, got, want)
+		}
+	}
+	if err := sortNodes(nodes(), "load"); err == nil {
+		t.Error("unknown sort key must be an error")
 	}
 }

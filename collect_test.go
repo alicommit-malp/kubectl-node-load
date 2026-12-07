@@ -70,7 +70,7 @@ func TestCollectWithMetricsServer(t *testing.T) {
 		}
 		return []byte(metricsBody), nil
 	}
-	snap, err := collect(context.Background(), testCluster(), get)
+	snap, err := collect(context.Background(), testCluster(), get, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestCollectFallsBackToKubelet(t *testing.T) {
 			return nil, errors.New("forbidden")
 		}
 	}
-	snap, err := collect(context.Background(), testCluster(), get)
+	snap, err := collect(context.Background(), testCluster(), get, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestCollectFallsBackToKubelet(t *testing.T) {
 
 func TestCollectWithoutAnyUsage(t *testing.T) {
 	get := func(context.Context, string) ([]byte, error) { return nil, errors.New("forbidden") }
-	snap, err := collect(context.Background(), testCluster(), get)
+	snap, err := collect(context.Background(), testCluster(), get, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestCollectNotesNodesMissingFromMetrics(t *testing.T) {
 	get := func(context.Context, string) ([]byte, error) {
 		return []byte(`{"items":[{"metadata":{"name":"a"},"usage":{"cpu":"1","memory":"1Gi"}}]}`), nil
 	}
-	snap, err := collect(context.Background(), testCluster(), get)
+	snap, err := collect(context.Background(), testCluster(), get, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,26 @@ func TestCollectReturnsCancellation(t *testing.T) {
 		cancel()
 		return nil, ctx.Err()
 	}
-	if _, err := collect(ctx, testCluster(), get); !errors.Is(err, context.Canceled) {
+	if _, err := collect(ctx, testCluster(), get, ""); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want context.Canceled", err)
+	}
+}
+
+func TestCollectWithSelector(t *testing.T) {
+	batch := testNode("a")
+	batch.Labels = map[string]string{"pool": "batch"}
+	cs := fake.NewClientset(batch, testNode("b"),
+		testPod("on-a", "a", corev1.PodRunning, "1", "1Gi"),
+		testPod("on-b", "b", corev1.PodRunning, "1", "1Gi"))
+	get := func(context.Context, string) ([]byte, error) { return []byte(metricsBody), nil }
+	snap, err := collect(context.Background(), cs, get, "pool=batch")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Nodes) != 1 || snap.Nodes[0].Name != "a" || snap.Nodes[0].Running != 1 {
+		t.Fatalf("got %+v", snap.Nodes)
+	}
+	if snap.UsageNote != "" {
+		t.Errorf("metrics of nodes outside the selection must not raise a note: %q", snap.UsageNote)
 	}
 }

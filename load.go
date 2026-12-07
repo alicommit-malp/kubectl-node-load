@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"sort"
+	"strings"
 )
 
 // bookedPct is the share of a node's capacity that has to be reserved by pod
@@ -87,13 +89,29 @@ type Snapshot struct {
 	UsageNote string
 }
 
-// sortByPods puts the node with the most running pods first, so uneven
-// spread reads as a staircase.
-func sortByPods(nodes []Node) {
+var sortKeys = []string{"pods", "cpu", "memory", "name"}
+
+// sortNodes orders the nodes by the given key, highest first. Ties, and the
+// key "name", are ordered by node name.
+func sortNodes(nodes []Node, key string) error {
+	var value func(Node) int
+	switch key {
+	case "pods":
+		value = func(n Node) int { return n.Running }
+	case "cpu":
+		value = func(n Node) int { return n.CPU.LoadPct() }
+	case "memory":
+		value = func(n Node) int { return n.Memory.LoadPct() }
+	case "name":
+		value = func(Node) int { return 0 }
+	default:
+		return fmt.Errorf("unknown sort key %q, use one of: %s", key, strings.Join(sortKeys, ", "))
+	}
 	sort.SliceStable(nodes, func(i, j int) bool {
-		if nodes[i].Running != nodes[j].Running {
-			return nodes[i].Running > nodes[j].Running
+		if value(nodes[i]) != value(nodes[j]) {
+			return value(nodes[i]) > value(nodes[j])
 		}
 		return nodes[i].Name < nodes[j].Name
 	})
+	return nil
 }

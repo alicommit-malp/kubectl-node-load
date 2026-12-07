@@ -67,6 +67,9 @@ real usage, either `list` on `nodes.metrics.k8s.io` or `get` on `nodes/proxy`.
 | `--interval` | `5s` | Time between redraws with `--watch`. |
 | `--threshold` | `80` | Usage percent from which a node counts as under pressure. |
 | `--ascii` | off | Draw with plain ASCII characters. |
+| `--bar` | `thin` | Thickness of the bars: `thin`, `medium` or `thick`. `--ascii` overrides it. |
+| `-l`, `--selector` | all nodes | Only show nodes matching a label selector, e.g. `-l pool=batch`. |
+| `--sort` | `pods` | Order of the rows, highest first: `pods`, `cpu`, `memory` or `name`. |
 
 The usual kubectl flags such as `--context` and `--kubeconfig` work too.
 Colors are switched off when the output is not a terminal or `NO_COLOR` is set.

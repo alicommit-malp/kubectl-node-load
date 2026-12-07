@@ -19,21 +19,33 @@ const (
 	ansiRed    = "\x1b[31m"
 )
 
+var barKinds = []string{"thin", "medium", "thick"}
+
 type style struct {
 	color bool
 	ascii bool
+	// bar is the thickness of the bars, one of barKinds. Empty means thin.
+	bar string
 	// termWidth is the terminal width, or 0 when the output is not a terminal.
 	// Bars get shorter when the rows would not fit into it.
 	termWidth int
 	threshold int
 }
 
-// glyphs are thin lines, which keep a gap between rows in every terminal.
+// glyphs returns the characters to draw with. Thin and medium bars keep a gap
+// between rows; thick bars touch when the terminal has no line spacing.
 func (s style) glyphs() (full, track, warn, sep string) {
 	if s.ascii {
 		return "=", "-", "!", "-"
 	}
-	return "━", "─", "⚠", "·"
+	switch s.bar {
+	case "medium":
+		return "▄", "▁", "⚠", "·"
+	case "thick":
+		return "█", "░", "⚠", "·"
+	default:
+		return "━", "─", "⚠", "·"
+	}
 }
 
 func (s style) paint(code, text string) string {
