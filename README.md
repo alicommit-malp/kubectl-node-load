@@ -3,17 +3,7 @@
 See at a glance how evenly the pods of a Kubernetes cluster are spread over
 its nodes for the hardware each node has, and which nodes are under pressure.
 
-```
-NODE       ROLE  BALANCE                          PODS       SIZE      CPU                   MEMORY                DISK
-                  fair share ▾
-worker-3   w     ━━━━━━━━━━━━┃━━━       +5 pods   22   22%    8c 16G   ━━────────────  15%   ━━━───────────  23%   ━━━━──────────  25%
-control-1  cp+w  ━━━━━━━━━━━━┃━          +1 pod   18   18%    8c 16G   ━━────────────  13%   ━━━───────────  24%   ━─────────────   9%
-worker-1   w     ━━━━━━━━━━━━┃          +0 pods   32   32%   16c 28G   ━─────────────   4%   ━━━━━─────────  35%   ━━━━━━━───────  53%
-worker-2   w     ━━━━━━━━━━  ┃          -5 pods   27   27%   16c 28G   ━─────────────   4%   ━━━━━─────────  34%   ━━━━━─────────  34%
-
-99 pods on 4 nodes · uneven: worker-3 has 5 pods more than its share · no node under pressure
-hidden: 3 cp nodes, 40 DaemonSet pods (--all shows them, see --help)
-```
+![kubectl node-load output: one node runs 23 pods more than its fair share](docs/screenshot.png)
 
 One row per node, the node with the most pods too many first:
 
